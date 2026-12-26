@@ -1,0 +1,72 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "README.md"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install packages
+        run: npm install --no-audit --no-fund
+
+      - name: Collect web files
+        run: |
+          rm -rf www && mkdir www
+          cp index.html app.js ideas.js style.css sw.js manifest.webmanifest firebase-config.js www/
+          cp -r icons www/icons
+          npx esbuild scripts/firebase-entry.js --bundle --format=esm --minify --outfile=www/firebase-bundle.js
+
+      - name: Create the Android project
+        run: |
+          npx cap add android
+          pip install pillow
+          python3 scripts/patch_android.py android
+          npx cap sync android
+
+      - name: Use the fixed signing key
+        run: |
+          mkdir -p ~/.android
+          cp signing/debug.keystore ~/.android/debug.keystore
+
+      - name: Build the APK
+        working-directory: android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk BirthdayBook.apk
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest BirthdayBook.apk --title "Birthday Book APK" --notes "Download BirthdayBook.apk on your Android phone and install it." --latest=false
+
+      - name: Keep a copy with the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: BirthdayBook-apk
+          path: BirthdayBook.apk
