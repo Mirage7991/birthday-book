@@ -1,0 +1,16 @@
+{
+  "appId": "com.dvs.birthdaybook",
+  "appName": "Birthday Book",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
+    }
+  }
+}
