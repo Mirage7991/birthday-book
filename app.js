@@ -241,6 +241,33 @@ async function doSignOut() {
   } catch (e) { /* reload below anyway */ }
   location.reload();
 }
+function confirmDelete() {
+  const btn = h("button", { class: "btn primary block", type: "button", text: "Delete everything" });
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    try {
+      if (unsub) { unsub(); unsub = null; }
+      const fsM = cloud.fsM, col = fsM.collection(cloud.db, "users", user.uid, "people");
+      const snap = await fsM.getDocs(col);
+      await Promise.all(snap.docs.map((d) => fsM.deleteDoc(d.ref)));
+      await cloud.authM.deleteUser(cloud.auth.currentUser);
+      await cancelNative();
+      await idbSet("people", []);
+      try { await cloud.fsM.terminate(cloud.db); await cloud.fsM.clearIndexedDbPersistence(cloud.db); } catch (e) {}
+      location.reload();
+    } catch (e) {
+      btn.disabled = false;
+      const m = String((e && e.code) || e);
+      toast(/requires-recent-login/.test(m) ? "For safety, sign out, sign in again, then retry." : "Could not delete. Check your connection and try again.");
+      if (!unsub && user) startSnapshotSafe();
+    }
+  });
+  openSheet("Delete my account", h("div", { class: "info" },
+    h("p", { text: "This permanently deletes your account and every birthday, photo and note saved in it. It cannot be undone." }),
+    h("p", { class: "hint", text: "Tip: use Back up my list first if you want a copy." }), btn,
+    h("button", { class: "btn block", type: "button", text: "Cancel", onclick: closeSheet })));
+}
+function startSnapshotSafe() { /* the live listener restarts on the next app open */ }
 function goSignIn() { try { localStorage.removeItem(LS_ONLY); } catch (e) {} location.reload(); }
 
 /* ---------- auth screen ---------- */
@@ -332,6 +359,76 @@ function applyTheme() {
   document.querySelectorAll("[data-theme-btn]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeBtn === prefs.theme)));
 }
 applyTheme();
+
+/* ---------- about, help, privacy, feedback ---------- */
+const APP_VERSION = "3.4";
+const FEEDBACK_EMAIL = "";   // optional: your email, so Send feedback can also open an email
+const tick = (t, b) => h("li", null, h("i", { "aria-hidden": "true", text: "✓" }), h("span", null, h("strong", { text: t }), b ? " " + b : ""));
+function showSafe(first) {
+  openSheet(first ? "Welcome to Birthday Book" : "How your data is kept safe", h("div", { class: "info" },
+    h("p", { text: first ? "Your friends' and family's birthdays are personal. Here is how they are protected." : "Short and honest answers:" }),
+    h("ul", null,
+      tick("Only you can open your list.", "Each account has its own private space. Other users of the app cannot see it, and the database rules block it."),
+      tick("No ads. Ever.", "There are no advertisements and no ad trackers in this app."),
+      tick("No selling or sharing.", "Your list is never sold or given to anyone. The app has no analytics of its own."),
+      tick("Free.", "No payments, no premium plan."),
+      tick("Encrypted.", "Your list travels to your account over a secure connection and is stored by Google Firebase, which encrypts it."),
+      tick("You are in control.", "Use it on this phone only with no account, back up your list any time, or delete entries whenever you like.")),
+    h("p", { class: "hint", text: "One honest note: the person who runs this app's Firebase project can technically see stored data in the console, as with any app that has a cloud account. Use This phone only mode if you want nothing to leave your phone." }),
+    h("button", { class: "btn primary block", type: "button", text: first ? "Got it" : "Close", onclick: closeSheet })));
+}
+function showHelp() {
+  const q = (a, b) => h("details", null, h("summary", { text: a }), h("p", { text: b }));
+  openSheet("Help", h("div", { class: "info" },
+    q("How do I add a birthday?", "Tap the yellow + button, or Add birthday on Home. Enter the name and date. Year is optional. Choose what time to remind you and how many days before."),
+    q("How do reminders work?", "In the Android app, reminders are set as alarms on your phone and arrive even when the app is closed. Go to Settings → Reminders, turn on notifications, then tap Check my reminders to make sure everything is OK."),
+    q("I did not get a notification", "Tap Check my reminders in Settings. Allow notifications and exact timing, and set the app's battery option to Unrestricted. Some phones (Xiaomi, Oppo, Vivo, Realme, Samsung) stop background apps otherwise."),
+    q("Can I change the notification sound?", "Yes. Settings → Reminders → pick a sound, then tap Send test."),
+    q("How do I use dark mode?", "Settings → Appearance. Choose Auto, Light or Dark."),
+    q("How do I use it on a new phone?", "Install the app, sign in with the same email or Google account. Your list appears automatically."),
+    q("What does Missed mean?", "A birthday that passed in the last 30 days and you did not mark as wished. Tap Send belated wishes or Mark as wished."),
+    q("How do I keep a backup?", "Settings → Back up my list saves a file with everything, including photos. Restore from a backup brings it back."),
+    q("Anniversaries and other dates?", "Tap Add anniversary or event. They repeat every year like birthdays."),
+    h("button", { class: "btn block", type: "button", text: "Send feedback", onclick: showFeedback })));
+}
+function showAbout() {
+  openSheet("About", h("div", { class: "info" },
+    h("p", null, h("strong", { text: "Birthday Book" }), " " + "· Version " + APP_VERSION),
+    h("p", { text: "A private birthday reminder for friends and family, made by Dvs. Free, with no ads and no tracking." }),
+    h("div", { class: "trust" }, h("span", { text: "No ads" }), h("span", { text: "Private" }), h("span", { text: "Free" })),
+    h("button", { class: "btn block", type: "button", text: "How your data is kept safe", onclick: () => showSafe(false) }),
+    h("button", { class: "btn block", type: "button", text: "Send feedback or a suggestion", onclick: showFeedback })));
+}
+function showFeedback() {
+  const type = h("select", { "aria-label": "Type" }, ["Suggestion", "Problem", "Compliment"].map((x) => h("option", { value: x, text: x })));
+  const msg = h("textarea", { placeholder: "Write your idea or what went wrong…", "aria-label": "Message" });
+  const note = h("p", { class: "hint", text: "Your message is sent with the app version only. No list data is included." });
+  const send = h("button", { class: "btn primary block", type: "button", text: "Send" });
+  send.addEventListener("click", async () => {
+    const text = msg.value.trim();
+    if (text.length < 3) return toast("Please write a message first.");
+    const body = type.value + " (v" + APP_VERSION + (isNative ? ", Android" : ", web") + "):\n" + text;
+    send.disabled = true;
+    try {
+      if (cloud && cloud.fsM && user) {
+        await cloud.fsM.addDoc(cloud.fsM.collection(cloud.db, "feedback"), { type: type.value, text: text.slice(0, 2000), v: APP_VERSION, uid: user.uid, at: Date.now() });
+        closeSheet(); return toast("Thank you! Your feedback was sent.");
+      }
+    } catch (e) { /* fall through to email or share */ }
+    send.disabled = false;
+    if (FEEDBACK_EMAIL) { location.href = "mailto:" + FEEDBACK_EMAIL + "?subject=" + encodeURIComponent("Birthday Book feedback") + "&body=" + encodeURIComponent(body); closeSheet(); return; }
+    const SH = plug("Share");
+    if (SH) { try { await SH.share({ text: body }); closeSheet(); return; } catch (e) {} }
+    copyText(body); closeSheet();
+  });
+  openSheet("Feedback", h("div", { class: "info" }, h("p", { text: "Tell me what to improve. Every message is read." }), type, msg, note, send));
+}
+function firstRun() {
+  let seen = false; try { seen = !!localStorage.getItem("bb-welcomed"); } catch (e) {}
+  if (seen) return;
+  try { localStorage.setItem("bb-welcomed", "1"); } catch (e) {}
+  setTimeout(() => showSafe(true), 500);
+}
 
 /* ---------- reminders ---------- */
 function dueOffsets(p, t) {
@@ -586,7 +683,7 @@ let lastFocus = null;
 function openSheet(title, nodes) {
   lastFocus = document.activeElement;
   $("sheet-title").textContent = title;
-  $("sheet-body").replaceChildren(...[].concat(nodes));
+  $("sheet-body").replaceChildren(...[].concat(nodes).filter(Boolean));
   $("backdrop").hidden = false;
   $("sheet-title").focus();
 }
@@ -1001,7 +1098,7 @@ function renderPeople() {
 function renderMore() {
   const box = $("acct"); box.textContent = "";
   if (mode === "cloud" && user) {
-    box.append(h("span", null, "Signed in as ", h("strong", { text: user.name ? user.name + " (" + user.email + ")" : user.email })), link("Sign out", doSignOut));
+    box.append(h("span", null, "Signed in as ", h("strong", { text: user.name ? user.name + " (" + user.email + ")" : user.email })), link("Sign out", doSignOut), link("Delete my account", confirmDelete));
   } else if (configured) {
     box.append(h("span", { text: "This phone only" }), link("Sign in to sync", goSignIn));
   } else {
@@ -1092,6 +1189,11 @@ function wire() {
   sel.value = prefs.tone;
   sel.addEventListener("change", () => { prefs.tone = sel.value; savePrefs(); scheduleNative(); });
   $("test-btn").addEventListener("click", testNotification);
+  $("help-btn").addEventListener("click", showHelp);
+  $("safe-btn").addEventListener("click", () => showSafe(false));
+  $("fb-btn").addEventListener("click", showFeedback);
+  $("about-btn").addEventListener("click", showAbout);
+  $("auth-safe").addEventListener("click", () => showSafe(false));
   $("check-btn").addEventListener("click", checkReminders);
   $("tone-box").hidden = !isNative;
   applyTheme();
@@ -1148,7 +1250,7 @@ function wire() {
   }
 }
 async function init() {
-  build(); wire();
+  build(); wire(); firstRun();
   let localOnly = false;
   try { localOnly = !!localStorage.getItem(LS_ONLY); } catch (e) {}
   if (!isNative && "serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});

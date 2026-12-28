@@ -5,6 +5,13 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Feedback: signed-in users can send a message, but nobody can read them in the app.
+    match /feedback/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['type', 'text', 'v', 'uid', 'at'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+        && request.resource.data.uid == request.auth.uid;
+    }
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;

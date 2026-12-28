@@ -321,3 +321,21 @@ textarea { min-height: 80px; resize: vertical; }
 .field-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .field-row select { flex: 1; min-width: 160px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface2); padding: 0 12px; }
 .status { margin: 0; font-size: 0.88rem; line-height: 1.6; white-space: pre-line; color: var(--ink); }
+
+/* trust chips, info sheets */
+.trust { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.trust span { font-size: 0.78rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.panel .trust { justify-content: flex-start; }
+.info { display: flex; flex-direction: column; gap: 12px; }
+.info p { margin: 0; }
+.info ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.info li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; }
+.info li i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 0.85rem; background: var(--accent); color: var(--accent-ink); }
+.info details { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--surface2); }
+.info summary { font-weight: 600; cursor: pointer; }
+.info details p { margin-top: 8px; color: var(--muted); }
+.info select, .info textarea { width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--surface2); padding: 10px 12px; }
+.info textarea { min-height: 140px; }
+#sheet-title:focus-visible { outline: none; }
+a.btn { color: var(--ink); text-decoration: none; }
+a.btn.primary { color: var(--accent-ink); }
