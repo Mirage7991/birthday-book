@@ -150,3 +150,25 @@ d.rectangle((44, 30, 52, 48), fill="white")                      # candle
 d.ellipse((42, 10, 54, 28), fill="white")                        # flame
 ic.save(os.path.join(dr, "ic_stat_cake.png"))
 print("status icon written")
+
+# release signing (only when the keystore secrets are provided by the build) and version numbers
+gp = os.path.join(ROOT, "app", "build.gradle")
+g = open(gp).read()
+if "signingConfigs" not in g:
+    g = g.replace("    defaultConfig {", """    signingConfigs {
+        release {
+            def ks = System.getenv("BB_KEYSTORE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("BB_STORE_PASS")
+                keyAlias System.getenv("BB_KEY_ALIAS")
+                keyPassword System.getenv("BB_KEY_PASS")
+            }
+        }
+    }
+    defaultConfig {""", 1)
+    g = g.replace("        release {\n            minifyEnabled false", "        release {\n            if (System.getenv(\"BB_KEYSTORE\")) { signingConfig signingConfigs.release }\n            minifyEnabled false", 1)
+    g = g.replace("versionCode 1", "versionCode (System.getenv(\"BB_VERSION_CODE\") ? System.getenv(\"BB_VERSION_CODE\").toInteger() : 1)", 1)
+    g = g.replace('versionName "1.0"', 'versionName (System.getenv("BB_VERSION_NAME") ?: "1.0")', 1)
+    open(gp, "w").write(g)
+print("gradle signing patched")
