@@ -50,23 +50,45 @@ jobs:
           mkdir -p ~/.android
           cp signing/debug.keystore ~/.android/debug.keystore
 
+      - name: Load the release key (only if you added the secrets)
+        env:
+          KS_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "BB_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "BB_STORE_PASS=${{ secrets.RELEASE_STORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "BB_KEY_ALIAS=${{ secrets.RELEASE_KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "BB_KEY_PASS=${{ secrets.RELEASE_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "HAVE_RELEASE=1" >> "$GITHUB_ENV"
+          fi
+          echo "BB_VERSION_CODE=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "BB_VERSION_NAME=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+
       - name: Build the APK
         working-directory: android
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+          if [ -n "$HAVE_RELEASE" ]; then ./gradlew assembleRelease bundleRelease --no-daemon; fi
 
       - name: Publish the APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk BirthdayBook.apk
+          FILES="BirthdayBook.apk"
+          if [ -n "$HAVE_RELEASE" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk BirthdayBook-release.apk
+            cp android/app/build/outputs/bundle/release/app-release.aab BirthdayBook-release.aab
+            FILES="$FILES BirthdayBook-release.apk BirthdayBook-release.aab"
+          fi
           gh release delete apk-latest --yes --cleanup-tag || true
-          gh release create apk-latest BirthdayBook.apk --title "Birthday Book APK" --notes "Download BirthdayBook.apk on your Android phone and install it." --latest=false
+          gh release create apk-latest $FILES --title "Birthday Book APK" --notes "Download BirthdayBook.apk on your Android phone and install it. BirthdayBook-release files are for app stores." --latest=false
 
       - name: Keep a copy with the run
         uses: actions/upload-artifact@v4
         with:
           name: BirthdayBook-apk
-          path: BirthdayBook.apk
+          path: BirthdayBook*
