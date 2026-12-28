@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "944356652122",
+    "project_id": "birthday-book-11159",
+    "storage_bucket": "birthday-book-11159.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:944356652122:android:1b30deca7ecd905889d463",
+        "android_client_info": {
+          "package_name": "com.dvs.birthdaybook"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "944356652122-5r5ab9578gjn385vb5d7v40vultf2ovo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.dvs.birthdaybook",
+            "certificate_hash": "df091d6adb1c07c687112a452508d8664edfeb58"
+          }
+        },
+        {
+          "client_id": "944356652122-tt8guvg1cmrtebt76saba72ldltk8kbl.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDGWmml5IZITiqGfzljwgpnh4zmEk0EfAc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "944356652122-tt8guvg1cmrtebt76saba72ldltk8kbl.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
