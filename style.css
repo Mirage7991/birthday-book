@@ -77,7 +77,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent));
   color: var(--accent-ink); border-color: transparent; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent);
 }
-.btn.block { width: 100%; }
+.btn.block { width: 100%; flex-direction: row; gap: 10px; }
 .btn:disabled { opacity: 0.6; cursor: default; }
 .btn .g { width: 20px; height: 20px; flex: none; }
 .link {
