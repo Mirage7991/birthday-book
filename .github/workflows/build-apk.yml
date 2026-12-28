@@ -73,6 +73,9 @@ jobs:
           ./gradlew assembleDebug --no-daemon
           if [ -n "$HAVE_RELEASE" ]; then ./gradlew assembleRelease bundleRelease --no-daemon; fi
 
+      - name: Check the Google sign-in setup
+        run: python3 scripts/check_google.py android/app/build/outputs/apk/debug/app-debug.apk || true
+
       - name: Publish the APK
         env:
           GH_TOKEN: ${{ github.token }}
