@@ -156,6 +156,15 @@ gp = os.path.join(ROOT, "app", "build.gradle")
 g = open(gp).read()
 if "signingConfigs" not in g:
     g = g.replace("    defaultConfig {", """    signingConfigs {
+        debug {
+            def dks = System.getenv("BB_DEBUG_KS")
+            if (dks) {
+                storeFile file(dks)
+                storePassword "android"
+                keyAlias "androiddebugkey"
+                keyPassword "android"
+            }
+        }
         release {
             def ks = System.getenv("BB_KEYSTORE")
             if (ks) {
@@ -167,6 +176,7 @@ if "signingConfigs" not in g:
         }
     }
     defaultConfig {""", 1)
+    g = g.replace("    buildTypes {\n", "    buildTypes {\n        debug {\n            if (System.getenv(\"BB_DEBUG_KS\")) { signingConfig signingConfigs.debug }\n        }\n", 1)
     g = g.replace("        release {\n            minifyEnabled false", "        release {\n            if (System.getenv(\"BB_KEYSTORE\")) { signingConfig signingConfigs.release }\n            minifyEnabled false", 1)
     g = g.replace("versionCode 1", "versionCode (System.getenv(\"BB_VERSION_CODE\") ? System.getenv(\"BB_VERSION_CODE\").toInteger() : 1)", 1)
     g = g.replace('versionName "1.0"', 'versionName (System.getenv("BB_VERSION_NAME") ?: "1.0")', 1)
