@@ -13,6 +13,12 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="boot" aria-hidden="true">
+  <img src="icons/icon-192.png" alt="" width="96" height="96">
+  <strong>Birthday Book</strong>
+  <span>Created by DVS</span>
+</div>
+<script>setTimeout(function(){var b=document.getElementById("boot");if(b)b.className="gone"},4500)</script>
 <div class="wrap">
 
   <!-- Sign in / create account -->
@@ -58,6 +64,7 @@
       <button class="link" id="auth-local" type="button">Use on this phone only, without an account</button>
       <div class="trust" aria-label="Our promises"><span>No ads</span><span>Private</span><span>Free</span></div>
       <button class="link" id="auth-safe" type="button">How is my data kept safe?</button>
+      <p class="credit">Created by DVS</p>
     </div>
   </section>
 
@@ -191,6 +198,10 @@
         <div class="row-links">
           <button class="link" id="cal-all-btn" type="button">Add all to calendar</button>
         </div>
+      </section>
+      <section class="panel" id="apps-panel" hidden>
+        <h2>More apps by DVS</h2>
+        <div class="apps" id="apps-grid"></div>
       </section>
       <section class="panel">
         <h2>About and help</h2>

@@ -361,7 +361,7 @@ function applyTheme() {
 applyTheme();
 
 /* ---------- about, help, privacy, feedback ---------- */
-const APP_VERSION = "3.4";
+const APP_VERSION = "3.5";
 const FEEDBACK_EMAIL = "";   // optional: your email, so Send feedback can also open an email
 const tick = (t, b) => h("li", null, h("i", { "aria-hidden": "true", text: "✓" }), h("span", null, h("strong", { text: t }), b ? " " + b : ""));
 function showSafe(first) {
@@ -394,7 +394,8 @@ function showHelp() {
 function showAbout() {
   openSheet("About", h("div", { class: "info" },
     h("p", null, h("strong", { text: "Birthday Book" }), " " + "· Version " + APP_VERSION),
-    h("p", { text: "A private birthday reminder for friends and family, made by Dvs. Free, with no ads and no tracking." }),
+    h("p", { text: "A private birthday reminder for friends and family. Free, with no ads and no tracking." }),
+    h("p", { class: "credit", text: "Created by DVS" }),
     h("div", { class: "trust" }, h("span", { text: "No ads" }), h("span", { text: "Private" }), h("span", { text: "Free" })),
     h("button", { class: "btn block", type: "button", text: "How your data is kept safe", onclick: () => showSafe(false) }),
     h("button", { class: "btn block", type: "button", text: "Send feedback or a suggestion", onclick: showFeedback })));
@@ -1249,8 +1250,26 @@ function wire() {
     });
   }
 }
+async function loadApps() {
+  try {
+    const mod = await import("./apps.js");
+    const list = (mod.MY_APPS || []).filter((a) => a && a.name && a.url);
+    const grid = $("apps-grid"); grid.textContent = "";
+    list.forEach((a) => {
+      const ico = h("div", { class: "ico" });
+      if (a.logo) {
+        const img = h("img", { src: a.logo, alt: "", loading: "lazy" });
+        img.addEventListener("error", () => { ico.textContent = a.name.charAt(0).toUpperCase(); });
+        ico.append(img);
+      } else ico.textContent = a.name.charAt(0).toUpperCase();
+      grid.append(h("a", { href: a.url, target: "_blank", rel: "noopener" }, ico, h("span", { text: a.name })));
+    });
+    $("apps-panel").hidden = !list.length;
+  } catch (e) { /* no apps.js: section stays hidden */ }
+}
 async function init() {
-  build(); wire(); firstRun();
+  build(); wire(); firstRun(); loadApps();
+  setTimeout(() => { const b = $("boot"); if (b) b.className = "gone"; }, 1400);
   let localOnly = false;
   try { localOnly = !!localStorage.getItem(LS_ONLY); } catch (e) {}
   if (!isNative && "serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});

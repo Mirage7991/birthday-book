@@ -1,5 +1,5 @@
 /* Service worker: offline support, plus a best-effort background check for due reminders. */
-var CACHE = "birthday-book-v3";
+var CACHE = "birthday-book-v4";
 var SHELL = ["./", "index.html", "style.css", "app.js", "ideas.js", "firebase-config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", function (e) {
