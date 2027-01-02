@@ -34,7 +34,7 @@ jobs:
       - name: Collect web files
         run: |
           rm -rf www && mkdir www
-          cp index.html app.js ideas.js style.css sw.js manifest.webmanifest firebase-config.js www/
+          cp index.html app.js ideas.js apps.js style.css sw.js manifest.webmanifest firebase-config.js www/
           cp -r icons www/icons
           npx esbuild scripts/firebase-entry.js --bundle --format=esm --minify --outfile=www/firebase-bundle.js
 
